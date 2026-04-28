@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>두레생협 축산 반품 분석 (공개버전)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; background: #f0f3f8; color: #2c3e50; padding: 20px; line-height: 1.5; }
+  .container { max-width: 1600px; margin: 0 auto; }
+  h1 { font-size: 24px; color: #1e3a5f; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+  .subtitle { color: #6b7d8f; font-size: 14px; margin-bottom: 12px; }
+  .anon-banner { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 8px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 12px; color: #92400e; }
+  .alert { background: #fef2f2; border-left: 4px solid #ef4444; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 13px; color: #991b1b; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: white; border-radius: 10px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border-left: 4px solid #3b82f6; }
+  .kpi.q25 { border-left-color: #3b82f6; } .kpi.q26 { border-left-color: #10b981; } .kpi.diff { border-left-color: #ef4444; }
+  .kpi-label { font-size: 12px; color: #6b7d8f; margin-bottom: 4px; }
+  .kpi-value { font-size: 22px; font-weight: 700; color: #1e3a5f; }
+  .kpi-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+  .trend-up { color: #ef4444; } .trend-down { color: #10b981; }
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; margin-bottom: 12px; }
+  .card { background: white; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .card h2 { font-size: 14px; color: #1e3a5f; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
+  .col-12 { grid-column: span 12; } .col-8 { grid-column: span 8; } .col-6 { grid-column: span 6; } .col-4 { grid-column: span 4; } .col-3 { grid-column: span 3; }
+  .chart-wrap { position: relative; height: 320px; } .chart-wrap.tall { height: 480px; }
+  .tabs { display: flex; gap: 4px; }
+  .tab { padding: 4px 10px; font-size: 12px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; cursor: pointer; color: #64748b; }
+  .tab.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #e2e8f0; }
+  th { background: #f8fafc; color: #475569; font-weight: 600; text-align: center; position: sticky; top: 0; z-index: 1; }
+  td.text { text-align: left; } td.center { text-align: center; }
+  tr:hover { background: #f8fafc; }
+  .table-wrap { max-height: 500px; overflow-y: auto; }
+  .rank { width: 30px; text-align: center; color: #94a3b8; font-weight: 600; }
+  .delta-down { color: #10b981; font-weight: 600; } .delta-up { color: #ef4444; font-weight: 600; }
+  .filterbar { background: white; padding: 10px 16px; border-radius: 10px; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.06); flex-wrap: wrap; }
+  .filterbar label { font-size: 12px; color: #475569; font-weight: 600; }
+  .filterbar select, .filterbar input { padding: 4px 8px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 4px; background: white; }
+  .legend-25 { color: #3b82f6; font-weight: 600; } .legend-26 { color: #10b981; font-weight: 600; }
+  .footer { text-align: center; color: #94a3b8; font-size: 11px; margin-top: 20px; }
+  .nav { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .nav a { padding: 6px 12px; background: white; border-radius: 6px; text-decoration: none; color: #3b82f6; font-size: 12px; border: 1px solid #e2e8f0; }
+  .nav a:hover { background: #3b82f6; color: white; }
+  .nav a.home { color: #6b7d8f; }
+  .cat-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .cat-한우 { background: #fee2e2; color: #991b1b; }
+  .cat-돼지 { background: #fce7f3; color: #9f1239; }
+  .cat-닭 { background: #fef3c7; color: #92400e; }
+  .cat-오리 { background: #fed7aa; color: #9a3412; }
+  .cat-계란 { background: #fef9c3; color: #854d0e; }
+  .cat-수산-김 { background: #dbeafe; color: #1e40af; }
+  .cat-수산-기타 { background: #cffafe; color: #155e75; }
+  .cat-가공 { background: #f3e8ff; color: #6b21a8; }
+  .cat-기타 { background: #e5e7eb; color: #374151; }
+  details { margin: 8px 0; }
+  summary { cursor: pointer; padding: 6px 10px; background: #f8fafc; border-radius: 6px; font-weight: 600; font-size: 12px; user-select: none; }
+  summary:hover { background: #f1f5f9; }
+  .sub-row { background: #fafbfc; font-size: 11px; color: #64748b; }
+  .sub-row td.text { padding-left: 24px; }
+  @media (max-width: 1100px) { .col-8, .col-6, .col-4, .col-3 { grid-column: span 12; } }
+  
+.hero { background: linear-gradient(135deg, #3b82f6, #10b981); color: white; padding: 50px 30px; border-radius: 12px; margin-bottom: 24px; }
+.hero h1 { color: white; font-size: 32px; margin-bottom: 10px; }
+.hero p { font-size: 15px; opacity: 0.95; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.dash-card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; text-decoration: none; color: inherit; display: block; }
+.dash-card:hover { transform: translateY(-4px); box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
+.dash-card .icon { font-size: 36px; margin-bottom: 12px; }
+.dash-card h3 { font-size: 18px; color: #1e3a5f; margin-bottom: 8px; }
+.dash-card p { font-size: 13px; color: #6b7d8f; line-height: 1.6; margin-bottom: 12px; }
+.dash-card .meta { font-size: 12px; color: #94a3b8; }
+.dash-card .badge { display: inline-block; padding: 2px 8px; background: #dbeafe; color: #1e40af; border-radius: 10px; font-size: 11px; margin-right: 4px; }
+.dash-card.alert-card { border-left: 4px solid #ef4444; }
+</style></head>
+<body><div class="container">
+<div class="hero">
+  <h1>📊 두레생협 축산 반품 분석</h1>
+  <p>2025년 vs 2026년 동기간 비교 · 사유별 / 품목별 / 단협별 대시보드 모음</p>
+  <p style="margin-top:8px;font-size:13px;opacity:0.85">⚠️ 공개버전: 단협명·매장명·생산업체·고객 클레임 등 식별정보는 익명화 처리되어 있습니다</p>
+</div>
+
+<div class="card-grid">
+  <a href="overall.html" class="dash-card">
+    <div class="icon">📊</div>
+    <h3>전체 반품 분석</h3>
+    <p>2025년 vs 2026년 (3월~4월24일 동기간) 전체 축산 반품을 사유별·품목별·월별·단협별로 비교합니다.</p>
+    <div class="meta">
+      <span class="badge">사유별</span><span class="badge">품목 TOP</span><span class="badge">월별 추이</span>
+    </div>
+  </a>
+
+  <a href="quality.html" class="dash-card">
+    <div class="icon">🔍</div>
+    <h3>품질이상 상세 분석</h3>
+    <p>품질이상 사유에 집중하여 한우/돼지/계란/수산 등 카테고리별, 세부사유별(부패·신선도·포장 등) 심층 분석합니다.</p>
+    <div class="meta">
+      <span class="badge">카테고리별</span><span class="badge">히트맵</span><span class="badge">세부사유</span>
+    </div>
+  </a>
+
+  <a href="pork.html" class="dash-card alert-card">
+    <div class="icon">🐖</div>
+    <h3>돼지 반품 (4월) <span style="color:#ef4444;font-size:13px">⚠ 14배 급증</span></h3>
+    <p>2025년 4월 vs 2026년 4월 돼지 반품을 품목별·단협별·매장별·매트릭스로 비교. 26년 신규 400g 규격 품질 이슈 확인.</p>
+    <div class="meta">
+      <span class="badge">품목 비교</span><span class="badge">단협별</span><span class="badge">단협×품목 매트릭스</span>
+    </div>
+  </a>
+</div>
+
+<div style="margin-top:30px;padding:16px;background:#fffbeb;border-left:4px solid #f59e0b;border-radius:6px;font-size:13px;color:#92400e">
+  <b>📌 안내</b><br>
+  • 모든 통계 수치(건수, 수량, 금액)는 원본 데이터와 동일합니다.<br>
+  • 단협명은 단협 A, B, C... / 매장명은 단협별로 점포1, 점포2... / 생산업체는 업체 1, 2, 3... 으로 익명화되었습니다.<br>
+  • 거절사유 등 자유 입력 텍스트는 표시하지 않습니다.<br>
+  • 본 대시보드는 분석 목적으로 작성되었으며, 단협 간 우열을 비교하기 위함이 아닙니다.
+</div>
+
+<div class="footer">생성일: 2026-04-28 · 두레생협 내부 분석 자료 (공개버전)</div>
+</div></body></html>
